@@ -56,3 +56,9 @@ Flyway V6 adds the Petrol, Diesel and Premium Petrol product catalog and pump-sc
 Use the IDs returned by the configuration endpoint. Creation returns 201 and updates return 204. Duplicate equipment codes return 409. Invalid connections return 400 and out-of-scope equipment returns 404.
 
 Codes are unique per pump and equipment type. Tank capacity is stored in litres. A nozzle has one current source tank of the same fuel type. V7 allows the dispenser to be left unassigned. Any selected dispenser must belong to the same pump. Multiple nozzles can share a tank. Inactivating a tank preserves existing mappings and prevents new assignments. PostgreSQL records each source change in `nozzle_tank_assignments`. Future sales and readings should store the assignment ID effective at capture time for historical reporting.
+
+## Staff role permissions
+
+Flyway V8 adds pump-scoped permission grants for Manager, Cashier, Attendant and Other. An active owner can read the role and permission catalog at `GET /api/v1/businesses/{businessId}/role-permissions`. To replace the configured permissions for a staff role, send a CSRF-protected PUT to the same path with `/{roleCode}` appended and body `{"permissionCodes":["VIEW_SALES"]}`. An empty list removes the role's configured permissions. Unknown codes return 400, and protected roles or pumps outside the owner's scope return 404.
+
+No staff permissions are configured initially. This feature stores the owner's selections for upcoming Operations and Finance modules. Those modules will enforce the grants as their endpoints are implemented.

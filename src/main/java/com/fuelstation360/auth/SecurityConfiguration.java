@@ -42,6 +42,8 @@ class SecurityConfiguration {
                                 "/api/v1/businesses/*/employees/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/employees").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/employees/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/role-permissions").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/role-permissions/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/equipment").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/equipment/*").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/equipment/*/*").authenticated()
