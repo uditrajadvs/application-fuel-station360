@@ -1,0 +1,1 @@
+ALTER TABLE nozzles ALTER COLUMN dispenser_id DROP NOT NULL;
