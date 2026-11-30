@@ -37,7 +37,11 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me",
-                                "/api/v1/businesses", "/api/v1/businesses/*").authenticated()
+                                "/api/v1/businesses", "/api/v1/businesses/*",
+                                "/api/v1/businesses/*/employees",
+                                "/api/v1/businesses/*/employees/*").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/employees").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/employees/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/dealers").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/password").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/dealer/profile").authenticated()
