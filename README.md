@@ -35,7 +35,7 @@ An application administrator can call `POST /api/v1/admin/dealers` with `usernam
 
 The dealer signs in to view and update their profile through `GET` and `PUT /api/v1/dealer/profile`. Configuration requires a pump display name, address, city or district, state, six-digit PIN, contact number and primary OMC name. Email is optional. Saving a draft makes it configured. Operational activation requires opening balance approval in a later step. The onboarding OMC name is profile information until supplier reference data is implemented.
 
-## Next development
+## Employee management
 
 The read-only employee roster is available in the PostgreSQL profile at `GET /api/v1/businesses/{businessId}/employees`. It lists business accounts, including the owner, with their display names, usernames, active role names and account statuses. An active owner can read their own pump's roster. Other authenticated callers receive 404 for that roster, and anonymous callers receive 401.
 
@@ -43,4 +43,16 @@ An active owner can load assignable roles at `GET /api/v1/businesses/{businessId
 
 Owners can edit a staff account through `GET` and `PUT /api/v1/businesses/{businessId}/employees/{employeeId}`. Send `displayName`, `contactNumber`, `roleCode` and `active` in the CSRF-protected PUT. The profile and role changes commit together. Changing account status invalidates existing sessions on their next protected request. Owner accounts and out-of-scope accounts are unavailable through this endpoint.
 
-OMC, bank and equipment configuration follow employee management and support opening balance approval.
+## Tank and nozzle configuration
+
+Flyway V6 adds the Petrol, Diesel and Premium Petrol product catalog and pump-scoped equipment tables. An active pump owner can load configuration with `GET /api/v1/businesses/{businessId}/equipment`. Use CSRF-protected POST requests under `equipment/tanks`, `equipment/dispensers` and `equipment/nozzles` to create records. Use PUT on the corresponding `/{id}` URL to edit them.
+
+| Equipment | Write body |
+| --- | --- |
+| Tank | `code`, `productId`, `capacityLitres`, `active` |
+| Dispenser | `code` |
+| Nozzle | `code`, `productId`, `tankId`, optional `dispenserId` |
+
+Use the IDs returned by the configuration endpoint. Creation returns 201 and updates return 204. Duplicate equipment codes return 409. Invalid connections return 400 and out-of-scope equipment returns 404.
+
+Codes are unique per pump and equipment type. Tank capacity is stored in litres. A nozzle has one current source tank of the same fuel type. V7 allows the dispenser to be left unassigned. Any selected dispenser must belong to the same pump. Multiple nozzles can share a tank. Inactivating a tank preserves existing mappings and prevents new assignments. PostgreSQL records each source change in `nozzle_tank_assignments`. Future sales and readings should store the assignment ID effective at capture time for historical reporting.
