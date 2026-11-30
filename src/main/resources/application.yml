@@ -2,7 +2,7 @@ spring:
   application:
     name: fuel-station360-application
   profiles:
-    default: standalone
+    default: postgres
   mvc:
     problemdetails:
       enabled: true
@@ -23,9 +23,16 @@ spring:
   config:
     activate:
       on-profile: postgres
+  flyway:
+    enabled: true
+  mail:
+    properties:
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
   datasource:
     url: ${FUEL360_DB_URL:jdbc:postgresql://127.0.0.1:5432/fuel_station360_db}
     username: ${FUEL360_DB_USER:fuel_station360_app}
-    password: ${FUEL360_DB_PASSWORD:fuel360_app.dev}
+    password: ${FUEL360_DB_PASSWORD}
     hikari:
       connection-timeout: 3000

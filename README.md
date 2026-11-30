@@ -4,6 +4,37 @@ Requires JDK 21. The Maven Wrapper supplies the project Maven version.
 
 Run `.\mvnw.cmd spring-boot:run` on Windows for the local API at `http://127.0.0.1:8080`. Its `GET /api/v1/status` endpoint reports the API state and whether a database is connected. Responses use JSON. An unavailable configured database returns HTTP 503 with a Problem Details response.
 
-For PostgreSQL, provide `FUEL360_DB_PASSWORD` securely in your local environment or IDE run configuration. Set the Spring profile to `postgres`, then run the application. The profile defaults to the local `fuel_station360_db` database and `fuel_station360_app` role. Override those defaults with `FUEL360_DB_URL` and `FUEL360_DB_USER` when needed.
+For PostgreSQL, provide `FUEL360_DB_PASSWORD` securely in your local environment or IDE run configuration. The `postgres` profile is active by default. For an API-only run, explicitly set `SPRING_PROFILES_ACTIVE=standalone`. The profile defaults to the local `fuel_station360_db` database and `fuel_station360_app` role. Override those defaults with `FUEL360_DB_URL` and `FUEL360_DB_USER` when needed.
 
-The PostgreSQL check runs a read-only query through MyBatis. Flyway is configured as a dependency and disabled until the first schema migration is approved.
+The PostgreSQL check runs a read-only query through MyBatis. With the `postgres` profile, Flyway applies pending versioned migrations at startup. V1 creates the business and access tables, V2 adds dealer onboarding, V3 adds user display names, and V4 adds password recovery tokens. Add a new migration for subsequent schema changes.
+
+## Sign-in and business access
+
+Use one cookie session for the following requests.
+
+1. Get `/api/v1/auth/csrf`. Retain the session cookie and use the response's `headerName` and `token` on the next POST.
+2. Post form fields `username` and `password` to `/api/v1/auth/login` as `application/x-www-form-urlencoded`. The Angular sign-in screen also sends `loginMode=admin` or `loginMode=other` to check the selected account type. Successful login returns 204. Invalid credentials or an incorrect account type return 401.
+3. Get `/api/v1/auth/me` for the signed-in username and `/api/v1/businesses` for the authorized workspace list. Get `/api/v1/businesses/{id}` for a single business. Business lookup returns 404 for missing or out-of-scope records. Anonymous requests return 401.
+4. Fetch a fresh CSRF token after login. Use it to post to `/api/v1/auth/logout`, which ends the session and returns 204.
+
+In Postman, keep the cookie jar enabled and use the same hostname throughout. A login request sent as GET returns 401 for an anonymous caller. A POST with a missing or invalid CSRF token returns 403. Look up the response's `X-Request-ID` in the backend logs to find the status, duration, and any authentication or access denial details. Unhandled errors log the exception type. Set `LOGGING_LEVEL_COM_FUELSTATION360=DEBUG` to include successful API request summaries.
+
+A signed-in user can post `currentPassword`, `newPassword`, and `confirmNewPassword` as JSON to `/api/v1/auth/password` with a CSRF token. Success returns 204 and ends the current session. The user can then sign in with the new password.
+
+Password recovery uses the login ID and registered account email. Set `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, and `FUEL360_RESET_FROM` to enable email delivery. If the provider requires SMTP authentication and STARTTLS, set `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, and `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true` in the backend environment. Set `FUEL360_PUBLIC_URL` to the trusted frontend origin for emailed links. It defaults to `http://127.0.0.1:4200` for local testing.
+
+The reset link is single-use and expires in 30 minutes. Changing or resetting a password invalidates existing sessions on their next authorized request.
+
+Sign-in uses active PostgreSQL accounts and Spring Security's prefixed password hashes, such as `{bcrypt}` followed by the BCrypt hash. Business access checks current membership and explicit central administrator grants.
+
+## Dealer onboarding
+
+Backend code is grouped by feature. The `auth` package owns sessions, password recovery, and workspace access. The `dealer` package owns dealer account creation and pump profiles. Both use the same password policy.
+
+An application administrator can call `POST /api/v1/admin/dealers` with `username`, `dealerCode`, `dealerName`, registered recovery `email`, `temporaryPassword` and `confirmTemporaryPassword`. Both password fields must match exactly. This creates a dealer owner and a draft business in one transaction. The application administrator has no pump workspace through this role.
+
+The dealer signs in to view and update their profile through `GET` and `PUT /api/v1/dealer/profile`. Configuration requires a pump display name, address, city or district, state, six-digit PIN, contact number and primary OMC name. Email is optional. Saving a draft makes it configured. Operational activation requires opening balance approval in a later step. The onboarding OMC name is profile information until supplier reference data is implemented.
+
+## Next development
+
+Build employee management for a selected business. Define which roles can list employees, provision accounts, change roles and deactivate access. Enforce business membership and permissions in the API, record administrative changes, and test role restrictions and cross-business isolation. After employee management, implement OMC and bank references and tank, dispenser and nozzle configuration. These support the opening balance entry and approval workflow required for operational activation.
