@@ -37,4 +37,10 @@ The dealer signs in to view and update their profile through `GET` and `PUT /api
 
 ## Next development
 
-Build employee management for a selected business. Define which roles can list employees, provision accounts, change roles and deactivate access. Enforce business membership and permissions in the API, record administrative changes, and test role restrictions and cross-business isolation. After employee management, implement OMC and bank references and tank, dispenser and nozzle configuration. These support the opening balance entry and approval workflow required for operational activation.
+The read-only employee roster is available in the PostgreSQL profile at `GET /api/v1/businesses/{businessId}/employees`. It lists business accounts, including the owner, with their display names, usernames, active role names and account statuses. An active owner can read their own pump's roster. Other authenticated callers receive 404 for that roster, and anonymous callers receive 401.
+
+An active owner can load assignable roles at `GET /api/v1/businesses/{businessId}/employees/roles` and create a staff account with a CSRF-protected `POST /api/v1/businesses/{businessId}/employees`. Send `displayName`, `contactNumber`, `roleCode`, `username`, `temporaryPassword`, `confirmTemporaryPassword` and `active`. Flyway V5 seeds the Manager, Cashier, Attendant and Other roles. Creating an account records who assigned the role. Role labels are available immediately, and module-specific permissions are added with the corresponding modules.
+
+Owners can edit a staff account through `GET` and `PUT /api/v1/businesses/{businessId}/employees/{employeeId}`. Send `displayName`, `contactNumber`, `roleCode` and `active` in the CSRF-protected PUT. The profile and role changes commit together. Changing account status invalidates existing sessions on their next protected request. Owner accounts and out-of-scope accounts are unavailable through this endpoint.
+
+OMC, bank and equipment configuration follow employee management and support opening balance approval.
