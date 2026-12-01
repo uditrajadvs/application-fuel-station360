@@ -1,5 +1,16 @@
 # FuelStation360 backend
 
+## Backend structure
+
+Java packages are organized by feature under `com.fuelstation360`. Dealer onboarding, employees, equipment, role permissions, and opening balances use the same internal layout.
+
+- `controller` handles HTTP routing, authenticated principals, and response status or headers.
+- `service` holds validation, authorization decisions, and transaction boundaries.
+- `dto/request` and `dto/response` define the API payloads.
+- `mapper` declares the MyBatis queries. SQL lives in the corresponding classpath directory under `src/main/resources/com/fuelstation360`.
+
+The authentication and status packages use these same boundaries. Spring Security configuration and session identity remain in `auth`. A small service can use a concrete class when it has no separate service interface.
+
 Requires JDK 21. The Maven Wrapper supplies the project Maven version.
 
 Run `.\mvnw.cmd spring-boot:run` on Windows for the local API at `http://127.0.0.1:8080`. Its `GET /api/v1/status` endpoint reports the API state and whether a database is connected. Responses use JSON. An unavailable configured database returns HTTP 503 with a Problem Details response.
@@ -62,3 +73,11 @@ Codes are unique per pump and equipment type. Tank capacity is stored in litres.
 Flyway V8 adds pump-scoped permission grants for Manager, Cashier, Attendant and Other. An active owner can read the role and permission catalog at `GET /api/v1/businesses/{businessId}/role-permissions`. To replace the configured permissions for a staff role, send a CSRF-protected PUT to the same path with `/{roleCode}` appended and body `{"permissionCodes":["VIEW_SALES"]}`. An empty list removes the role's configured permissions. Unknown codes return 400, and protected roles or pumps outside the owner's scope return 404.
 
 No staff permissions are configured initially. This feature stores the owner's selections for upcoming Operations and Finance modules. Those modules will enforce the grants as their endpoints are implemented.
+
+## Opening balance setup
+
+Flyway V9 adds opening snapshots and the bank-account reference table. Owners and central administrators with an explicit grant for the pump can read or save a draft at `/api/v1/businesses/{businessId}/opening-balances`. Send the current revision with CSRF-protected PUT requests. Use PUT on `/submit` to submit a complete snapshot and PUT on `/approve` to approve it as the business owner. Approval activates the configured pump in the same transaction. Submitted figures and their references are frozen. Approved snapshots are immutable.
+
+The wizard loads tanks, active bank accounts, and the primary OMC from business setup. Bank account provisioning is a separate setup feature. Where no bank accounts are configured, the dealer must explicitly confirm a cash-only opening.
+
+To correct a submission awaiting approval, the owner can PUT `/return` with the current revision and a reason. V10 records the original submission and returning owner in append-only history and reopens the same figures as a draft. Approved snapshots are ineligible.

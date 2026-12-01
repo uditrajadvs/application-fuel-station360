@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fuelstation360.opening.mapper.OpeningBalanceMapper">
+    <sql id="owner">
+        (actor.user_type = 'BUSINESS_USER' AND actor.business_id = business.id AND EXISTS (
+            SELECT 1 FROM user_roles membership JOIN roles role ON role.id = membership.role_id
+            WHERE membership.user_id = actor.id AND role.role_code = 'OWNER' AND role.is_active
+        ))
+    </sql>
+
+    <sql id="businessScope">
+        FROM businesses business JOIN users actor ON actor.id = #{userId} AND actor.status = 'ACTIVE'
+        WHERE business.id = #{businessId} AND (
+        <include refid="owner" />
+            OR (actor.user_type = 'CENTRAL_ADMIN' AND EXISTS (
+                SELECT 1 FROM admin_business_access access
+                WHERE access.user_id = actor.id AND access.business_id = business.id
+            ))
+        )
+    </sql>
+
+    <sql id="businessQuery">
+        SELECT business.business_name AS name, business.status, business.primary_omc_name AS supplier,
+            <include refid="owner" /> AS owner
+        <include refid="businessScope" />
+    </sql>
+
+    <select id="business" resultType="com.fuelstation360.opening.mapper.OpeningBalanceMapper$Business">
+        <include refid="businessQuery" />
+    </select>
+
+    <select id="lockBusiness" resultType="com.fuelstation360.opening.mapper.OpeningBalanceMapper$Business">
+        <include refid="businessQuery" />
+        FOR UPDATE OF business FOR SHARE OF actor
+    </select>
+
+    <select id="banks" resultType="com.fuelstation360.opening.dto.response.OpeningBalanceResponse$Bank">
+        SELECT bank.id, bank.display_name AS name, bank.account_code AS code
+        FROM bank_accounts bank WHERE bank.business_id = #{businessId} AND bank.active ORDER BY bank.account_code
+    </select>
+
+    <select id="tanks" resultType="com.fuelstation360.opening.dto.response.OpeningBalanceResponse$Tank">
+        SELECT tank.id, tank.code, product.name AS "fuelType", tank.capacity_litres AS "capacityLitres"
+        FROM storage_tanks tank JOIN fuel_products product ON product.id = tank.product_id
+        WHERE tank.business_id = #{businessId} ORDER BY tank.code
+    </select>
+
+    <select id="snapshot" resultType="com.fuelstation360.opening.mapper.OpeningBalanceMapper$Snapshot">
+        SELECT status, revision, draft::text AS draft, reference_snapshot::text AS "referenceSnapshot",
+            submitted_at AS "submittedAt", approved_at AS "approvedAt"
+        FROM opening_balances WHERE business_id = #{businessId}
+    </select>
+
+    <insert id="save">
+        INSERT INTO opening_balances (business_id, draft, updated_by)
+        VALUES (#{businessId}, CAST(#{draft} AS jsonb), #{userId})
+        ON CONFLICT (business_id) DO UPDATE SET draft = EXCLUDED.draft, updated_by = EXCLUDED.updated_by,
+            updated_at = CURRENT_TIMESTAMP, revision = opening_balances.revision + 1
+    </insert>
+
+    <update id="submit">
+        UPDATE opening_balances SET status = 'SUBMITTED', reference_snapshot = CAST(#{references} AS jsonb),
+            submitted_by = #{userId}, submitted_at = CURRENT_TIMESTAMP, updated_by = #{userId},
+            updated_at = CURRENT_TIMESTAMP, revision = revision + 1
+        WHERE business_id = #{businessId} AND status = 'DRAFT'
+    </update>
+
+    <update id="approve">
+        UPDATE opening_balances SET status = 'APPROVED', approved_by = #{userId}, approved_at = CURRENT_TIMESTAMP,
+            updated_by = #{userId}, updated_at = CURRENT_TIMESTAMP, revision = revision + 1
+        WHERE business_id = #{businessId} AND status = 'SUBMITTED'
+    </update>
+
+    <insert id="recordReturn">
+        INSERT INTO opening_balance_returns (
+            business_id, submitted_revision, draft, reference_snapshot, submitted_by, submitted_at, returned_by, reason)
+        SELECT business_id, revision, draft, reference_snapshot, submitted_by, submitted_at, #{userId}, #{reason}
+        FROM opening_balances WHERE business_id = #{businessId} AND status = 'SUBMITTED'
+    </insert>
+
+    <update id="returnToDraft">
+        UPDATE opening_balances SET status = 'DRAFT', reference_snapshot = NULL, submitted_by = NULL,
+            submitted_at = NULL, updated_by = #{userId}, updated_at = CURRENT_TIMESTAMP, revision = revision + 1
+        WHERE business_id = #{businessId} AND status = 'SUBMITTED'
+    </update>
+
+    <update id="activate">
+        UPDATE businesses SET status = 'ACTIVE' WHERE id = #{businessId} AND status = 'CONFIGURED'
+    </update>
+</mapper>

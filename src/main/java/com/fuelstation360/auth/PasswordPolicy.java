@@ -10,7 +10,7 @@ public final class PasswordPolicy {
                 && fitsEncoder(password);
     }
 
-    static boolean fitsEncoder(String password) {
+    public static boolean fitsEncoder(String password) {
         return password != null && password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 }

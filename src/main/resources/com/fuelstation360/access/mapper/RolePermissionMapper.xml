@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fuelstation360.access.mapper.RolePermissionMapper">
+    <sql id="OWNER_SCOPE">
+        FROM businesses business
+        JOIN users owner ON owner.business_id = business.id
+        JOIN user_roles membership ON membership.user_id = owner.id
+        JOIN roles owner_role ON owner_role.id = membership.role_id
+        WHERE business.id = #{businessId} AND owner.id = #{userId}
+          AND owner.user_type = 'BUSINESS_USER' AND owner.status = 'ACTIVE'
+          AND owner_role.role_code = 'OWNER' AND owner_role.is_active
+    </sql>
+
+    <sql id="EDITABLE_ROLES">
+        is_active AND role_code IN ('MANAGER', 'CASHIER', 'ATTENDANT', 'OTHER')
+    </sql>
+
+    <select id="ownedBusiness" resultType="long">
+        SELECT business.id
+        <include refid="OWNER_SCOPE" />
+    </select>
+
+    <select id="lockOwnedBusiness" resultType="long">
+        SELECT business.id
+        <include refid="OWNER_SCOPE" />
+         FOR UPDATE OF business FOR SHARE OF owner, membership, owner_role
+    </select>
+
+    <select id="roles" resultType="com.fuelstation360.access.dto.response.RolePermissionResponse$StaffRole">
+        SELECT role_code AS code, role_name AS name FROM roles
+        WHERE
+        <include refid="EDITABLE_ROLES" />
+        ORDER BY CASE role_code WHEN 'MANAGER' THEN 1 WHEN 'CASHIER' THEN 2 WHEN 'ATTENDANT' THEN 3 ELSE 4 END
+    </select>
+
+    <select id="lockRole" resultType="long">
+        SELECT id FROM roles WHERE role_code = #{roleCode} AND
+        <include refid="EDITABLE_ROLES" />
+         FOR SHARE
+    </select>
+
+    <select id="permissions" resultType="com.fuelstation360.access.dto.response.RolePermissionResponse$Permission">
+        SELECT permission_code AS code, module_name AS module, display_name AS name
+        FROM permissions WHERE display_name IS NOT NULL ORDER BY id
+    </select>
+
+    <select id="grants" resultType="com.fuelstation360.access.dto.response.RolePermissionResponse$Grant">
+        SELECT role.role_code AS "roleCode", permission.permission_code AS "permissionCode"
+        FROM business_role_permissions grant_record
+        JOIN roles role ON role.id = grant_record.role_id
+        JOIN permissions permission ON permission.id = grant_record.permission_id
+        WHERE grant_record.business_id = #{businessId} AND role.is_active AND permission.display_name IS NOT NULL
+        ORDER BY role.role_code, permission.id
+    </select>
+
+    <delete id="revokeRemoved">
+        DELETE FROM business_role_permissions grant_record
+        USING permissions permission
+        WHERE grant_record.business_id = #{businessId} AND grant_record.role_id = #{roleId}
+          AND permission.id = grant_record.permission_id AND permission.display_name IS NOT NULL
+        <if test="!codes.isEmpty()">
+          AND permission.permission_code NOT IN
+          <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        </if>
+    </delete>
+
+    <insert id="grantSelected">
+        INSERT INTO business_role_permissions (business_id, role_id, permission_id, granted_by)
+        SELECT #{businessId}, #{roleId}, permission.id, #{userId}
+        FROM permissions permission WHERE permission.display_name IS NOT NULL AND permission.permission_code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        ON CONFLICT (business_id, role_id, permission_id) DO NOTHING
+    </insert>
+</mapper>
