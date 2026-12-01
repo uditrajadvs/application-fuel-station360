@@ -44,6 +44,18 @@
         UPDATE businesses SET business_name = #{profile.businessName}, address = #{profile.address},
             city = #{profile.city}, state = #{profile.state}, pin_code = #{profile.pinCode},
             contact_number = #{profile.contactNumber}, email = #{profile.email},
+            primary_supplier_phone = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_phone END,
+            primary_supplier_email = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_email END,
+            primary_supplier_code = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_code END,
+            primary_supplier_contact_person = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_contact_person END,
+            primary_supplier_gstin = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_gstin END,
+            primary_supplier_address = CASE WHEN primary_omc_name IS DISTINCT FROM #{profile.primaryOmcName}
+                THEN NULL ELSE primary_supplier_address END,
             primary_omc_name = #{profile.primaryOmcName},
             status = CASE WHEN status = 'DRAFT' THEN 'CONFIGURED' ELSE status END
         WHERE id = (

@@ -20,7 +20,8 @@
     </sql>
 
     <sql id="businessQuery">
-        SELECT business.business_name AS name, business.status, business.primary_omc_name AS supplier,
+        SELECT business.business_name AS name, business.status,
+            CASE WHEN business.primary_supplier_active THEN business.primary_omc_name END AS supplier,
             <include refid="owner" /> AS owner
         <include refid="businessScope" />
     </sql>

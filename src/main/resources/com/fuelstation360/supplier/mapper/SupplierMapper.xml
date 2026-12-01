@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fuelstation360.supplier.mapper.SupplierMapper">
+    <sql id="ownerScope">
+        business.id = #{businessId} AND EXISTS (
+            SELECT 1 FROM users actor
+            JOIN user_roles membership ON membership.user_id = actor.id
+            JOIN roles role ON role.id = membership.role_id
+            WHERE actor.id = #{actorId} AND actor.business_id = business.id
+                AND actor.status = 'ACTIVE' AND actor.user_type = 'BUSINESS_USER'
+                AND role.role_code = 'OWNER' AND role.is_active
+        )
+    </sql>
+
+    <select id="find" resultType="com.fuelstation360.supplier.dto.response.SupplierResponse">
+        SELECT NULL::bigint AS id, business.id AS "businessId", primary_omc_name AS name,
+            primary_supplier_phone AS phone, primary_supplier_email AS email, primary_supplier_code AS code,
+            primary_supplier_contact_person AS "contactPerson", primary_supplier_gstin AS gstin,
+            primary_supplier_address AS address, NULL::varchar AS category, primary_supplier_active AS active
+        FROM businesses business WHERE <include refid="ownerScope" />
+    </select>
+
+    <update id="update">
+        UPDATE businesses business
+        SET primary_omc_name = #{supplier.name},
+            primary_supplier_phone = #{supplier.phone,jdbcType=VARCHAR},
+            primary_supplier_email = #{supplier.email,jdbcType=VARCHAR},
+            primary_supplier_code = #{supplier.code,jdbcType=VARCHAR},
+            primary_supplier_contact_person = #{supplier.contactPerson,jdbcType=VARCHAR},
+            primary_supplier_gstin = #{supplier.gstin,jdbcType=VARCHAR},
+            primary_supplier_address = #{supplier.address,jdbcType=VARCHAR},
+            primary_supplier_active = #{supplier.active}
+        WHERE <include refid="ownerScope" />
+    </update>
+
+    <select id="others" resultType="com.fuelstation360.supplier.dto.response.SupplierResponse">
+        SELECT supplier.id, supplier.business_id AS "businessId", supplier.name, supplier.phone, supplier.email,
+            NULL::varchar AS code, supplier.contact_person AS "contactPerson", supplier.gstin, supplier.address,
+            supplier.category, supplier.active
+        FROM business_suppliers supplier JOIN businesses business ON business.id = supplier.business_id
+        WHERE <include refid="ownerScope" />
+        ORDER BY lower(supplier.name), supplier.id
+    </select>
+
+    <insert id="createOther">
+        INSERT INTO business_suppliers (business_id, name, category, contact_person, phone, email, gstin, address, active)
+        SELECT business.id, #{supplier.name}, #{supplier.category}, #{supplier.contactPerson,jdbcType=VARCHAR},
+            #{supplier.phone,jdbcType=VARCHAR}, #{supplier.email,jdbcType=VARCHAR}, #{supplier.gstin,jdbcType=VARCHAR},
+            #{supplier.address,jdbcType=VARCHAR}, #{supplier.active}
+        FROM businesses business WHERE <include refid="ownerScope" />
+    </insert>
+
+    <update id="updateOther">
+        UPDATE business_suppliers supplier SET name = #{supplier.name}, category = #{supplier.category},
+            contact_person = #{supplier.contactPerson,jdbcType=VARCHAR}, phone = #{supplier.phone,jdbcType=VARCHAR},
+            email = #{supplier.email,jdbcType=VARCHAR}, gstin = #{supplier.gstin,jdbcType=VARCHAR},
+            address = #{supplier.address,jdbcType=VARCHAR}, active = #{supplier.active}
+        FROM businesses business
+        WHERE supplier.id = #{id} AND supplier.business_id = business.id AND <include refid="ownerScope" />
+    </update>
+</mapper>

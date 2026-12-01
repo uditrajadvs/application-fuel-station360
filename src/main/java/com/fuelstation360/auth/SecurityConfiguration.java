@@ -51,6 +51,11 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/bank-accounts",
                                 "/api/v1/businesses/*/bank-accounts/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/bank-accounts").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/primary-supplier",
+                                "/api/v1/businesses/*/suppliers").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/suppliers").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/primary-supplier",
+                                "/api/v1/businesses/*/suppliers/*").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/bank-accounts/*").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/businesses/*/bank-accounts/*/activate",
                                 "/api/v1/businesses/*/bank-accounts/*/deactivate").authenticated()
