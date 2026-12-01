@@ -44,7 +44,11 @@ Backend code is grouped by feature. The `auth` package owns sessions, password r
 
 An application administrator can call `POST /api/v1/admin/dealers` with `username`, `dealerCode`, `dealerName`, registered recovery `email`, `temporaryPassword` and `confirmTemporaryPassword`. Both password fields must match exactly. This creates a dealer owner and a draft business in one transaction. The application administrator has no pump workspace through this role.
 
-The dealer signs in to view and update their profile through `GET` and `PUT /api/v1/dealer/profile`. Configuration requires a pump display name, address, city or district, state, six-digit PIN, contact number and primary OMC name. Email is optional. Saving a draft makes it configured. Operational activation requires opening balance approval in a later step. The onboarding OMC name is profile information until supplier reference data is implemented.
+The dealer signs in to view and update their profile through `GET` and `PUT /api/v1/dealer/profile`. Configuration requires a pump display name, address, city or district, state, six-digit PIN, contact number and primary OMC name. Email is optional. Saving a draft makes it configured. Operational activation requires opening balance approval.
+
+Owners can read and update the primary supplier through `GET` and `PUT /api/v1/businesses/{businessId}/primary-supplier`. Send `name` and optional `code`, `contactPerson`, `phone`, `email`, `gstin`, `address`, and `active` in the CSRF-protected PUT. Business Profile shares the primary supplier name and clears supplier details when the name changes there. Draft opening balances use the active primary supplier. Submitted and approved balances retain the name captured at submission.
+
+Migration V15 adds supplier details and the other-suppliers table. Owners list and create other suppliers with `GET` and `POST /api/v1/businesses/{businessId}/suppliers` and edit them with `PUT /api/v1/businesses/{businessId}/suppliers/{id}`. Other suppliers require a name and category. Use the active flag to deactivate or reactivate a record.
 
 ## Employee management
 
