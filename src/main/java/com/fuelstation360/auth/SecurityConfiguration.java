@@ -1,6 +1,10 @@
 package com.fuelstation360.auth;
 
+import com.fuelstation360.auth.mapper.AccessMapper;
+
 import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -16,12 +20,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import org.springframework.security.web.access.intercept.AuthorizationFilter;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 class SecurityConfiguration {
@@ -44,6 +46,9 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/employees/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/role-permissions").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/role-permissions/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/opening-balances").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/opening-balances",
+                                "/api/v1/businesses/*/opening-balances/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/equipment").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/equipment/*").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/equipment/*/*").authenticated()

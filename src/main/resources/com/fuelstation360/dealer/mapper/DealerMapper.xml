@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fuelstation360.dealer.mapper.DealerMapper">
+    <sql id="OWNED_BUSINESS">
+        SELECT u.business_id FROM users u
+        JOIN user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id AND r.role_code = 'OWNER' AND r.is_active
+        WHERE u.id = #{userId} AND u.user_type = 'BUSINESS_USER' AND u.status = 'ACTIVE'
+    </sql>
+
+    <select id="lockApplicationAdmin" resultType="long">
+        SELECT id FROM users
+        WHERE id = #{id} AND user_type = 'APPLICATION_ADMIN' AND status = 'ACTIVE'
+        FOR SHARE
+    </select>
+
+    <select id="createBusiness" resultType="long" affectData="true">
+        INSERT INTO businesses (business_code, business_name, dealer_code, dealer_name, created_by)
+        VALUES (#{dealerCode}, #{dealerName}, #{dealerCode}, #{dealerName}, #{adminId})
+        RETURNING id
+    </select>
+
+    <select id="createOwner" resultType="long" affectData="true">
+        INSERT INTO users (business_id, username, password_hash, email, user_type, status)
+        VALUES (#{businessId}, #{username}, #{hash}, #{email}, 'BUSINESS_USER', 'ACTIVE')
+        RETURNING id
+    </select>
+
+    <insert id="assignOwner">
+        INSERT INTO user_roles (user_id, role_id, assigned_by)
+        SELECT #{userId}, id, #{adminId} FROM roles WHERE role_code = 'OWNER' AND is_active
+    </insert>
+
+    <select id="profile" resultType="com.fuelstation360.dealer.dto.response.DealerResponse$DealerProfile">
+        SELECT id, business_name AS "businessName", dealer_code AS "dealerCode",
+            dealer_name AS "dealerName", address, city, state, pin_code AS "pinCode",
+            contact_number AS "contactNumber", email, primary_omc_name AS "primaryOmcName", status
+        FROM businesses WHERE id = (
+        <include refid="OWNED_BUSINESS" />
+        )
+    </select>
+
+    <update id="updateProfile">
+        UPDATE businesses SET business_name = #{profile.businessName}, address = #{profile.address},
+            city = #{profile.city}, state = #{profile.state}, pin_code = #{profile.pinCode},
+            contact_number = #{profile.contactNumber}, email = #{profile.email},
+            primary_omc_name = #{profile.primaryOmcName},
+            status = CASE WHEN status = 'DRAFT' THEN 'CONFIGURED' ELSE status END
+        WHERE id = (
+        <include refid="OWNED_BUSINESS" />
+        )
+    </update>
+</mapper>

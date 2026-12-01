@@ -2,6 +2,8 @@ package com.fuelstation360.auth;
 
 import java.util.List;
 
+import com.fuelstation360.auth.mapper.AccessMapper;
+
 import org.springframework.security.core.userdetails.User;
 
 public final class SessionUser extends User {
@@ -23,11 +25,11 @@ public final class SessionUser extends User {
         return id;
     }
 
-    String userType() {
+    public String userType() {
         return userType;
     }
 
-    String displayName() {
+    public String displayName() {
         return displayName == null ? getUsername() : displayName;
     }
 

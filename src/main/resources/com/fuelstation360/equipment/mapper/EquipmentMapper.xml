@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fuelstation360.equipment.mapper.EquipmentMapper">
+    <select id="owns" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM users u
+            JOIN user_roles ur ON ur.user_id = u.id
+            JOIN roles r ON r.id = ur.role_id
+            WHERE u.id = #{userId} AND u.business_id = #{businessId}
+              AND u.status = 'ACTIVE' AND u.user_type = 'BUSINESS_USER'
+              AND r.role_code = 'OWNER' AND r.is_active
+        )
+    </select>
+
+    <select id="products" resultType="com.fuelstation360.equipment.dto.response.EquipmentResponse$Product">
+        SELECT id, name FROM fuel_products ORDER BY id
+    </select>
+
+    <select id="tanks" resultType="com.fuelstation360.equipment.dto.response.EquipmentResponse$Tank">
+        SELECT id, code, product_id AS "productId", capacity_litres AS "capacityLitres", active
+        FROM storage_tanks WHERE business_id = #{businessId} ORDER BY code
+    </select>
+
+    <select id="dispensers" resultType="com.fuelstation360.equipment.dto.response.EquipmentResponse$Dispenser">
+        SELECT d.id, d.code, count(n.id) AS "nozzleCount" FROM dispensers d
+        LEFT JOIN nozzles n ON n.business_id = d.business_id AND n.dispenser_id = d.id
+        WHERE d.business_id = #{businessId} GROUP BY d.id ORDER BY d.code
+    </select>
+
+    <select id="nozzles" resultType="com.fuelstation360.equipment.dto.response.EquipmentResponse$Nozzle">
+        SELECT id, code, dispenser_id AS "dispenserId", product_id AS "productId", tank_id AS "tankId"
+        FROM nozzles WHERE business_id = #{businessId} ORDER BY code
+    </select>
+
+    <insert id="addTank">
+        INSERT INTO storage_tanks (business_id, code, product_id, capacity_litres, active)
+        VALUES (#{businessId}, #{tank.code}, #{tank.productId}, #{tank.capacityLitres}, #{tank.active})
+    </insert>
+
+    <update id="editTank">
+        UPDATE storage_tanks SET code = #{tank.code}, product_id = #{tank.productId},
+            capacity_litres = #{tank.capacityLitres}, active = #{tank.active}
+        WHERE business_id = #{businessId} AND id = #{id}
+    </update>
+
+    <insert id="addDispenser">
+        INSERT INTO dispensers (business_id, code) VALUES (#{businessId}, #{code})
+    </insert>
+
+    <update id="editDispenser">
+        UPDATE dispensers SET code = #{code} WHERE business_id = #{businessId} AND id = #{id}
+    </update>
+
+    <insert id="addNozzle">
+        INSERT INTO nozzles (business_id, code, dispenser_id, product_id, tank_id)
+        VALUES (#{businessId}, #{nozzle.code}, #{nozzle.dispenserId,jdbcType=BIGINT}, #{nozzle.productId}, #{nozzle.tankId})
+    </insert>
+
+    <update id="editNozzle">
+        UPDATE nozzles SET code = #{nozzle.code}, dispenser_id = #{nozzle.dispenserId,jdbcType=BIGINT},
+            product_id = #{nozzle.productId}, tank_id = #{nozzle.tankId}
+        WHERE business_id = #{businessId} AND id = #{id}
+    </update>
+</mapper>
