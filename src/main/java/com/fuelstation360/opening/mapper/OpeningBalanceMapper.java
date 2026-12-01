@@ -26,6 +26,7 @@ public interface OpeningBalanceMapper {
             @Param("references") String references);
 
     int approve(@Param("businessId") long businessId, @Param("userId") long userId);
+    void recordApprovedBankBalances(long businessId);
 
     int recordReturn(@Param("businessId") long businessId, @Param("userId") long userId, @Param("reason") String reason);
 
