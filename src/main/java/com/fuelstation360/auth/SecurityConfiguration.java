@@ -46,7 +46,14 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/employees/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/role-permissions").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/role-permissions/*").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/opening-balances").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/opening-balances",
+                                "/api/v1/businesses/*/opening-balances/eligible-bank-accounts").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/bank-accounts",
+                                "/api/v1/businesses/*/bank-accounts/*").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/businesses/*/bank-accounts").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/bank-accounts/*").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/businesses/*/bank-accounts/*/activate",
+                                "/api/v1/businesses/*/bank-accounts/*/deactivate").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/businesses/*/opening-balances",
                                 "/api/v1/businesses/*/opening-balances/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/businesses/*/equipment").authenticated()

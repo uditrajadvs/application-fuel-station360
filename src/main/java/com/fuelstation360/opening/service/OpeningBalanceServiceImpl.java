@@ -52,6 +52,13 @@ public class OpeningBalanceServiceImpl implements OpeningBalanceService {
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<Bank> eligibleBankAccounts(long businessId, long actorId) {
+        requireAccess(mapper.business(businessId, actorId));
+        return mapper.banks(businessId);
+    }
+
+    @Override
     @Transactional
     public OpeningBalanceResponse save(long businessId, long actorId,
             SaveDraft request) {
@@ -110,6 +117,7 @@ public class OpeningBalanceServiceImpl implements OpeningBalanceService {
         if (mapper.approve(businessId, actorId) != 1 || mapper.activate(businessId) != 1) {
             throw conflict("Opening balances changed. Reload and try again.");
         }
+        mapper.recordApprovedBankBalances(businessId);
         return view(businessId, new OpeningBalanceMapper.Business(business.name(), "ACTIVE", business.supplier(), true));
     }
 

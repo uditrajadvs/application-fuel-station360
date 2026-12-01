@@ -78,6 +78,14 @@ No staff permissions are configured initially. This feature stores the owner's s
 
 Flyway V9 adds opening snapshots and the bank-account reference table. Owners and central administrators with an explicit grant for the pump can read or save a draft at `/api/v1/businesses/{businessId}/opening-balances`. Send the current revision with CSRF-protected PUT requests. Use PUT on `/submit` to submit a complete snapshot and PUT on `/approve` to approve it as the business owner. Approval activates the configured pump in the same transaction. Submitted figures and their references are frozen. Approved snapshots are immutable.
 
-The wizard loads tanks, active bank accounts, and the primary OMC from business setup. Bank account provisioning is a separate setup feature. Where no bank accounts are configured, the dealer must explicitly confirm a cash-only opening.
+The wizard loads tanks, active bank accounts, and the primary OMC from business setup. Where no bank accounts are configured, the dealer must explicitly confirm a cash-only opening.
 
 To correct a submission awaiting approval, the owner can PUT `/return` with the current revision and a reason. V10 records the original submission and returning owner in append-only history and reopens the same figures as a draft. Approved snapshots are ineligible.
+
+## Bank accounts
+
+Owners can list and create accounts at `/api/v1/businesses/{businessId}/bank-accounts`, read and edit them at `/{id}`, and PATCH `/{id}/activate` or `/{id}/deactivate`. Writes require CSRF protection. Send `bankName`, `accountHolderName`, `accountNumber`, `confirmAccountNumber`, `ifsc`, `accountType` (`CURRENT` or `SAVINGS`), and optional `branchName`. An edit can omit both number fields to keep an already protected number. Responses expose only the account ending.
+
+From V13, PostgreSQL stores full account numbers as plain text and enforces uniqueness per business for those numbers. The API returns only the last four digits for display. Account saves require no encryption key. Existing records and approved opening balances keep their identifiers. Accounts saved under V12 with an encrypted number keep their old data until the owner re-enters the number on Edit. Duplicate checks include those accounts once their numbers have been re-entered.
+
+`GET /api/v1/businesses/{businessId}/opening-balances/eligible-bank-accounts` lists active accounts for an authorized pump. The same references populate the opening balance draft automatically. The submitted snapshot captures the account names, holders, masked endings, and IFSC values; approval writes immutable `opening_bank_balance` rows. Later account edits or deactivation do not alter those records.

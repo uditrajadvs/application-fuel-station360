@@ -1,10 +1,13 @@
 package com.fuelstation360.opening.controller;
 
+import java.util.List;
+
 import com.fuelstation360.auth.SessionUser;
 import com.fuelstation360.opening.dto.request.OpeningBalanceRequest.ReturnRequest;
 import com.fuelstation360.opening.dto.request.OpeningBalanceRequest.SaveDraft;
 import com.fuelstation360.opening.dto.request.OpeningBalanceRequest.Transition;
 import com.fuelstation360.opening.dto.response.OpeningBalanceResponse;
+import com.fuelstation360.opening.dto.response.OpeningBalanceResponse.Bank;
 import com.fuelstation360.opening.service.OpeningBalanceService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
@@ -30,6 +33,12 @@ class OpeningBalanceController {
     @GetMapping
     ResponseEntity<OpeningBalanceResponse> read(@PathVariable long businessId, @AuthenticationPrincipal SessionUser actor) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.read(businessId, actor.id()));
+    }
+
+    @GetMapping("/eligible-bank-accounts")
+    ResponseEntity<List<Bank>> eligibleBankAccounts(@PathVariable long businessId,
+            @AuthenticationPrincipal SessionUser actor) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.eligibleBankAccounts(businessId, actor.id()));
     }
 
     @PutMapping

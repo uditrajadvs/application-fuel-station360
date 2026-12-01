@@ -35,8 +35,11 @@
     </select>
 
     <select id="banks" resultType="com.fuelstation360.opening.dto.response.OpeningBalanceResponse$Bank">
-        SELECT bank.id, bank.display_name AS name, bank.account_code AS code
-        FROM bank_accounts bank WHERE bank.business_id = #{businessId} AND bank.active ORDER BY bank.account_code
+        SELECT bank.id, bank.bank_name AS name, bank.account_code AS code, bank.account_number_last4 AS "lastFour",
+            bank.account_holder_name AS "accountHolderName", bank.ifsc_code AS ifsc
+        FROM business_bank_account bank
+        WHERE bank.business_id = #{businessId} AND bank.status = 'ACTIVE'
+        ORDER BY lower(bank.bank_name), bank.id
     </select>
 
     <select id="tanks" resultType="com.fuelstation360.opening.dto.response.OpeningBalanceResponse$Tank">
@@ -70,6 +73,18 @@
             updated_by = #{userId}, updated_at = CURRENT_TIMESTAMP, revision = revision + 1
         WHERE business_id = #{businessId} AND status = 'SUBMITTED'
     </update>
+
+    <insert id="recordApprovedBankBalances">
+        INSERT INTO opening_bank_balance (opening_balance_id, bank_account_id, opening_amount, effective_date,
+            bank_name_snapshot, account_holder_snapshot, account_last4_snapshot, ifsc_snapshot)
+        SELECT ob.business_id, (bank->>'id')::bigint, (entry->>'amount')::numeric, (ob.draft->>'effectiveDate')::date,
+            bank->>'name', bank->>'accountHolderName', bank->>'lastFour', bank->>'ifsc'
+        FROM opening_balances ob
+        CROSS JOIN LATERAL jsonb_array_elements(ob.reference_snapshot->'banks') AS refs(bank)
+        JOIN LATERAL jsonb_array_elements(ob.draft->'cash'->'banks') AS amounts(entry)
+            ON entry->>'id' = bank->>'id'
+        WHERE ob.business_id = #{businessId} AND ob.status = 'APPROVED'
+    </insert>
 
     <insert id="recordReturn">
         INSERT INTO opening_balance_returns (
